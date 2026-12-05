@@ -66,10 +66,6 @@ setup-dev:
 # No additional linting or testing logic should be added anywhere else (e.g. CI configs).
 precommit: precommit-fleet
     #!/usr/bin/env bash
-    if [[ "$(git config core.hooksPath 2>/dev/null)" != ".fleet/git_hooks" ]]; then
-        echo "Git hooks not configured — installing now..."
-        just setup-git-hooks
-    fi
     echo "Running pre-commit checks..."
     uv lock --check || { echo "❌ uv.lock is out of sync with pyproject.toml"; exit 1; }
     tmpfile=$(mktemp)
