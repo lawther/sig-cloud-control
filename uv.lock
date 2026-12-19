@@ -656,7 +656,6 @@ wheels = [
 
 [[package]]
 name = "sig-cloud-control"
-version = "0.5.2"
 source = { editable = "." }
 dependencies = [
     { name = "cryptography" },

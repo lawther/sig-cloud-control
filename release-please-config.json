@@ -1,9 +1,16 @@
 {
   "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
-  "release-type": "python",
+  "release-type": "simple",
   "draft": true,
   "force-tag-creation": true,
   "packages": {
-    ".": {}
+    ".": {
+      "extra-files": [
+        {
+          "type": "generic",
+          "path": "src/sig_cloud_control/__init__.py"
+        }
+      ]
+    }
   }
 }

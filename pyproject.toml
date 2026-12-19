@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "sig-cloud-control"
-version = "0.5.2"
+dynamic = ["version"]
 description = "Control Sigenergy battery via Sigen Cloud"
 readme = "README.md"
 requires-python = ">=3.14"
@@ -49,6 +49,9 @@ dev = [
   "ruff>=0.17.3",
   "ty>=0.0.94",
 ]
+
+[tool.hatch.version]
+path = "src/sig_cloud_control/__init__.py"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/sig_cloud_control"]
