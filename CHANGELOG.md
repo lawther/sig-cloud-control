@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.3](https://github.com/lawther/sig-cloud-control/compare/v0.5.2...v0.5.3) (2026-12-19)
+
+
+### Bug Fixes
+
+* **release:** derive the version from __init__.py so uv.lock needs no bump ([3197a9f](https://github.com/lawther/sig-cloud-control/commit/3197a9f716a78040c229e2f9f44b8826bf0a6b6e))
+
 ## [0.5.2](https://github.com/lawther/sig-cloud-control/compare/v0.5.1...v0.5.2) (2026-12-17)
 
 
