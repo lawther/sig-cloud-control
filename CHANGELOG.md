@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.6.0](https://github.com/lawther/sig-cloud-control/compare/v0.5.3...v0.6.0) (2026-12-22)
+
+
+### Features
+
+* add command-state to read the running battery command ([ea4374b](https://github.com/lawther/sig-cloud-control/commit/ea4374b6046d206928f4f96ebc3775889b7464e7))
+* verify the login during setup before saving the config ([2133888](https://github.com/lawther/sig-cloud-control/commit/213388815902d459d862a69fd8edee0c127720d6))
+
+
+### Bug Fixes
+
+* report a rejected login as a one-line authentication error ([b862991](https://github.com/lawther/sig-cloud-control/commit/b862991aea9bf92f28e3d02cdf931207bf1576aa))
+
 ## [0.5.3](https://github.com/lawther/sig-cloud-control/compare/v0.5.2...v0.5.3) (2026-12-19)
 
 
