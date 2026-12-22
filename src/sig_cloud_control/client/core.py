@@ -1,5 +1,6 @@
 import logging
 import time
+from datetime import UTC, datetime
 from enum import StrEnum
 from http import HTTPStatus
 from pathlib import Path
@@ -12,7 +13,12 @@ from pydantic import ValidationError
 from sig_cloud_control._encryption import encrypt_password
 from sig_cloud_control.models import (
     MAX_DURATION_MINS,
+    ActiveCommandState,
+    CommandState,
+    CommandStateResponse,
     Config,
+    InactiveCommandData,
+    InactiveCommandState,
     LoginResponse,
     OperationMode,
     SetModeRequest,
@@ -303,6 +309,33 @@ class SigCloudClient:
     async def cancel_self_control(self) -> None:
         """Stop any active manual control."""
         await self._set_mode_raw(mode=OperationMode.CANCEL)
+
+    async def get_command_state(self) -> CommandState:
+        """Read the manual command the station is running, if any."""
+        if not self.access_token:
+            raise SigCloudError("Not logged in. Call login() first.")
+
+        if self.station_id is None:
+            raise StationError("Station ID unknown. Login may have failed to retrieve it.")
+
+        headers = self._get_ts_headers().to_dict()
+        try:
+            response = await self.client.get(
+                f"{self.manual_mode_url}/{self.station_id}",
+                headers=cast("dict[str, str]", headers),
+            )
+            response.raise_for_status()
+            data = CommandStateResponse.model_validate(response.json()).data
+        except (httpx.HTTPError, ValueError) as e:
+            raise APIError(f"Failed to read the command state: {e}") from e
+
+        if isinstance(data, InactiveCommandData):
+            return InactiveCommandState()
+
+        end_time = datetime.fromtimestamp(data.end_time_epoch_secs, tz=UTC)
+        if end_time <= datetime.now(UTC):
+            return InactiveCommandState()
+        return ActiveCommandState(mode=data.mode, end_time=end_time)
 
     async def aclose(self) -> None:
         """Close the underlying HTTP client."""

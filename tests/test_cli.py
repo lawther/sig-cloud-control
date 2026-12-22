@@ -1,8 +1,17 @@
+from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import pytest
 from typer.testing import CliRunner
 
 from sig_cloud_control.cli_app import app
+from sig_cloud_control.cli_app.actions import _describe_command_state
+from sig_cloud_control.models import (
+    ActiveCommandState,
+    CommandState,
+    InactiveCommandState,
+    OperationMode,
+)
 
 runner = CliRunner()
 
@@ -48,3 +57,41 @@ def test_self_consumption_rejects_power_option() -> None:
     # --power is not a valid option for self-consumption; rate limiting is not supported for this mode
     result = runner.invoke(app, ["self-consumption", "60", "--power", "3.0"])
     assert result.exit_code != 0
+
+
+_NOW = datetime(2026, 12, 22, 4, 0, tzinfo=UTC)
+
+
+@pytest.mark.parametrize(
+    ("state", "expected"),
+    [
+        (
+            ActiveCommandState(OperationMode.HOLD, _NOW + timedelta(minutes=25, seconds=22)),
+            "Hold, 25:22 remaining",
+        ),
+        # Durations over an hour stay in minutes, as the app shows them
+        (
+            ActiveCommandState(OperationMode.CHARGE, _NOW + timedelta(minutes=90, seconds=5)),
+            "Charge, 90:05 remaining",
+        ),
+        (InactiveCommandState(), "No active command"),
+    ],
+)
+def test_describe_command_state(state: CommandState, expected: str) -> None:
+    assert _describe_command_state(state, _NOW) == expected
+
+
+def test_command_state_command() -> None:
+    with (
+        patch("sig_cloud_control.cli_app.actions.load_config") as mock_load,
+        patch("sig_cloud_control.cli_app.actions.SigCloudClient") as mock_client_class,
+    ):
+        mock_load.return_value = MagicMock()
+        client = AsyncMock()
+        client.get_command_state.return_value = InactiveCommandState()
+        mock_client_class.return_value.__aenter__.return_value = client
+
+        result = runner.invoke(app, ["command-state"])
+
+    assert result.exit_code == 0
+    assert result.output == "No active command\n"

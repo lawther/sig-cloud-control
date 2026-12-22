@@ -1,6 +1,8 @@
 import base64
+from dataclasses import dataclass
+from datetime import datetime
 from enum import StrEnum
-from typing import Any, Final, NamedTuple, Self, override
+from typing import Any, Final, Literal, NamedTuple, Self, override
 
 from pydantic import (
     BaseModel,
@@ -150,6 +152,45 @@ class OperationMode(StrEnum):
     HOLD = "2"
     SELF_CONSUMPTION = "3"
     CANCEL = ""
+
+
+@dataclass(frozen=True)
+class ActiveCommandState:
+    """A manual command that is currently running."""
+
+    mode: OperationMode
+    end_time: datetime
+    """When the command expires (timezone-aware, UTC)."""
+
+
+@dataclass(frozen=True)
+class InactiveCommandState:
+    """No manual command is running."""
+
+
+CommandState = ActiveCommandState | InactiveCommandState
+
+
+class ActiveCommandData(BaseModel):
+    enable: Literal[True]
+    mode: Literal[
+        OperationMode.CHARGE,
+        OperationMode.DISCHARGE,
+        OperationMode.HOLD,
+        OperationMode.SELF_CONSUMPTION,
+    ]
+    end_time_epoch_secs: int = Field(alias="endTime")
+
+
+class InactiveCommandData(BaseModel):
+    """The API keeps the last command's mode and end time once it stops, so neither is read."""
+
+    enable: Literal[False]
+
+
+class CommandStateResponse(BaseModel):
+    code: Literal[0]
+    data: ActiveCommandData | InactiveCommandData
 
 
 class SetModeRequest(BaseModel):

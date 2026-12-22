@@ -35,6 +35,7 @@ The following Sigen Cloud regional data centres are supported:
 - `hold`: Hold the battery at its current state of charge for a specified duration.
 - `self-consumption`: Enable self-consumption mode for a specified duration. The battery prioritises consuming solar generation.
 - `cancel`: Immediately return the battery to its configured default mode (which may be self-consumption, VPP control, or another mode set by your installer).
+- `command-state`: Show the running manual command and its time remaining, e.g. `Hold, 25:22 remaining`, or `No active command`. The power limit of a command cannot be read back.
 
 All times are specified in minutes. A power limit can be specified in kilowatts (kW) using the --power flag. For example, --power 5.0 means 5 kW. If no power limit is specified, the maximum power will be used.
 
@@ -137,6 +138,9 @@ sig-cloud-control self-consumption 30
 # Return battery to its default mode immediately
 sig-cloud-control cancel
 
+# Show the running command and its time remaining
+sig-cloud-control command-state
+
 # Use a specific config file
 sig-cloud-control charge 60 --config /path/to/config.toml
 
@@ -177,6 +181,18 @@ async def main():
 if __name__ == "__main__":
     asyncio.run(main())
 ```
+
+### Reading the Command State
+
+```python
+from sig_cloud_control import ActiveCommandState
+
+state = await client.get_command_state()
+if isinstance(state, ActiveCommandState):
+    print(state.mode.name, state.end_time)  # end_time is a timezone-aware UTC datetime
+```
+
+`get_command_state()` returns `InactiveCommandState` when no manual command is running.
 
 ### Token Cache
 

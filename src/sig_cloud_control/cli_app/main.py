@@ -5,7 +5,7 @@ from typing import Annotated
 import typer
 from rich.markup import escape
 
-from .actions import _run_command_action, console
+from .actions import _run_command_action, _run_command_state, console
 from .config import SigenEnvVar, _resolve_config_path, _try_load_config
 from .constants import _DEFAULT_CONFIG_PATH
 from .setup import perform_setup
@@ -82,6 +82,16 @@ def cancel(
 ) -> None:
     """Return the battery to its configured default mode."""
     _run_command_action(action="cancel", config=config, verbose=verbose)
+
+
+@app.command(name="command-state")
+def command_state(
+    config: ConfigOpt = None,
+    *,
+    verbose: VerboseOpt = False,
+) -> None:
+    """Show the running manual command and its time remaining."""
+    _run_command_state(config, verbose=verbose)
 
 
 @app.command()

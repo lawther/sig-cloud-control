@@ -1,11 +1,18 @@
+from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
 import pytest
 
 from sig_cloud_control._encryption import encrypt_password
-from sig_cloud_control.client import SigCloudClient, SigCloudError
-from sig_cloud_control.models import Config, OperationMode, Region
+from sig_cloud_control.client import APIError, SigCloudClient, SigCloudError, StationError
+from sig_cloud_control.models import (
+    ActiveCommandState,
+    Config,
+    InactiveCommandState,
+    OperationMode,
+    Region,
+)
 
 
 @pytest.fixture
@@ -196,3 +203,78 @@ def test_client_urls_and_headers_use_region() -> None:
     assert client.client.headers["client-server"] == "eu"
     assert "app-eu" in client.client.headers["origin"]
     assert "app-eu" in client.client.headers["referer"]
+
+
+def _state_response(*, enable: bool, mode: str, end_time: datetime) -> httpx.Response:
+    return httpx.Response(
+        200,
+        json={
+            "code": 0,
+            "msg": "success",
+            # The API sends the epoch seconds as a string
+            "data": {"enable": enable, "mode": mode, "endTime": str(int(end_time.timestamp()))},
+        },
+        request=httpx.Request("GET", "https://example.test"),
+    )
+
+
+@pytest.mark.asyncio
+async def test_get_command_state_active(client: SigCloudClient) -> None:
+    client.access_token = "fake_token"
+    # Whole seconds, because that is the API's resolution
+    end_time = (datetime.now(UTC) + timedelta(hours=1)).replace(microsecond=0)
+    response = _state_response(enable=True, mode="2", end_time=end_time)
+
+    with patch.object(httpx.AsyncClient, "get", new_callable=AsyncMock, return_value=response) as mock_get:
+        state = await client.get_command_state()
+
+    assert state == ActiveCommandState(mode=OperationMode.HOLD, end_time=end_time)
+    assert mock_get.call_args.args[0].endswith("/instant/manunal/12345")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("enable", "offset"),
+    [
+        # A stopped command keeps its mode and a future end time
+        (False, timedelta(hours=1)),
+        # An expired command that is still flagged as enabled
+        (True, timedelta(hours=-1)),
+    ],
+)
+async def test_get_command_state_inactive(client: SigCloudClient, *, enable: bool, offset: timedelta) -> None:
+    client.access_token = "fake_token"
+    response = _state_response(enable=enable, mode="2", end_time=datetime.now(UTC) + offset)
+
+    with patch.object(httpx.AsyncClient, "get", new_callable=AsyncMock, return_value=response):
+        assert await client.get_command_state() == InactiveCommandState()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "response",
+    [
+        httpx.Response(500, request=httpx.Request("GET", "https://example.test")),
+        httpx.Response(200, text="not json", request=httpx.Request("GET", "https://example.test")),
+        httpx.Response(200, json={"code": 1}, request=httpx.Request("GET", "https://example.test")),
+    ],
+)
+async def test_get_command_state_bad_response(client: SigCloudClient, response: httpx.Response) -> None:
+    client.access_token = "fake_token"
+
+    with (
+        patch.object(httpx.AsyncClient, "get", new_callable=AsyncMock, return_value=response),
+        pytest.raises(APIError),
+    ):
+        await client.get_command_state()
+
+
+@pytest.mark.asyncio
+async def test_get_command_state_preconditions(client: SigCloudClient) -> None:
+    with pytest.raises(SigCloudError, match="Not logged in"):
+        await client.get_command_state()
+
+    client.access_token = "fake_token"
+    client.station_id = None
+    with pytest.raises(StationError):
+        await client.get_command_state()
