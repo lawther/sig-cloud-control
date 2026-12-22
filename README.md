@@ -76,9 +76,12 @@ uv sync
 sig-cloud-control setup
 ```
 
-This prompts for your credentials, checks that they can log in, encrypts your password, and saves a config file to the platform default location. If the login fails, nothing is written:
+This prompts for your credentials, checks that they can log in, encrypts your password, and saves a config file to the platform default location. If the login fails, the reason is printed and nothing is written. The check uses only what you type, not `SIGEN_*` environment variables or a cached token.
 
-- **macOS/Linux:** `~/.config/sig-cloud-control/config.toml`
+The default location is:
+
+- **macOS:** `~/Library/Application Support/sig-cloud-control/config.toml`
+- **Linux:** `~/.config/sig-cloud-control/config.toml`
 - **Windows:** `%LOCALAPPDATA%\sig-cloud-control\sig-cloud-control\config.toml`
 
 ### Config File Discovery
@@ -192,7 +195,7 @@ if isinstance(state, ActiveCommandState):
     print(state.mode.name, state.end_time)  # end_time is a timezone-aware UTC datetime
 ```
 
-`get_command_state()` returns `InactiveCommandState` when no manual command is running.
+`get_command_state()` returns `InactiveCommandState` when no manual command is running, including when a command has been cancelled or its end time has passed. Call `login()` first.
 
 ### Token Cache
 
@@ -204,7 +207,7 @@ client = SigCloudClient(config, cache_path=None)
 
 ### Error Handling
 
-All errors are subclasses of `SigCloudError`. Import the specific types for finer-grained handling:
+The library's own errors are subclasses of `SigCloudError`. Import the specific types for finer-grained handling. Network and HTTP failures during login and control commands raise `httpx.HTTPError`; `get_command_state()` reports them as `APIError`.
 
 ```python
 from sig_cloud_control import AuthenticationError, StationError, APIError, SigCloudError
@@ -224,9 +227,9 @@ async with SigCloudClient(config) as client:
 
 | Exception | When raised |
 |-----------|-------------|
-| `AuthenticationError` | Login failed (bad credentials or token error) |
+| `AuthenticationError` | Sigen Cloud rejected the login, e.g. a wrong password |
 | `StationError` | Station ID could not be resolved or is unknown |
-| `APIError` | Sigen API returned an unexpected or unparseable response |
+| `APIError` | Sigen API returned an unexpected or unparseable response, or the command state could not be read |
 | `SigCloudError` | Base class; also raised for pre-condition failures (e.g. invalid duration) |
 
 ## Development
