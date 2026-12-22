@@ -76,7 +76,7 @@ uv sync
 sig-cloud-control setup
 ```
 
-This prompts for your credentials, encrypts your password, and saves a config file to the platform default location:
+This prompts for your credentials, checks that they can log in, encrypts your password, and saves a config file to the platform default location. If the login fails, nothing is written:
 
 - **macOS/Linux:** `~/.config/sig-cloud-control/config.toml`
 - **Windows:** `%LOCALAPPDATA%\sig-cloud-control\sig-cloud-control\config.toml`

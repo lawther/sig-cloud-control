@@ -1,11 +1,38 @@
+import asyncio
 import os
 from pathlib import Path
+from typing import override
 
+import httpx
 import tomli_w
 import typer
+from pydantic_settings import BaseSettings, PydanticBaseSettingsSource
 
 from sig_cloud_control._encryption import encrypt_password
-from sig_cloud_control.models import Region
+from sig_cloud_control.client import SigCloudClient, SigCloudError
+from sig_cloud_control.models import Config, Region, SettingsSources
+
+
+class _EnteredConfig(Config):
+    """Config built only from what was typed, so SIGEN_* variables cannot stand in during the check."""
+
+    @classmethod
+    @override
+    def settings_customise_sources(
+        cls,
+        settings_cls: type[BaseSettings],
+        init_settings: PydanticBaseSettingsSource,
+        env_settings: PydanticBaseSettingsSource,
+        dotenv_settings: PydanticBaseSettingsSource,
+        file_secret_settings: PydanticBaseSettingsSource,
+    ) -> SettingsSources:
+        # The typed values fill the environment slot too, leaving no way for the environment in.
+        return SettingsSources(env=init_settings, init=init_settings)
+
+
+async def _check_login(config: Config) -> None:
+    async with SigCloudClient(config, cache_path=None) as client:
+        await client.login(use_cache=False)
 
 
 def perform_setup(config_path: Path) -> None:
@@ -43,6 +70,14 @@ def perform_setup(config_path: Path) -> None:
     }
     if station_id:
         config_data["station_id"] = station_id
+
+    typer.echo("Checking your login...")
+    try:
+        asyncio.run(_check_login(_EnteredConfig.model_validate(config_data)))
+    except (SigCloudError, httpx.HTTPError, ValueError) as e:
+        typer.secho(f"❌ {e}", fg=typer.colors.RED, err=True)
+        typer.secho("Nothing was saved.", fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=1) from e
 
     config_path.parent.mkdir(parents=True, exist_ok=True)
     fd = os.open(config_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
