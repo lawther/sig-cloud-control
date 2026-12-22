@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "embedded",
+  "dolt_database": "sig_cloud_control",
+  "project_id": "d97e22fc-d254-41cf-b355-076d8a6e7960"
+}
