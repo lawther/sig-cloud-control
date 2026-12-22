@@ -5,7 +5,7 @@ import httpx
 import pytest
 
 from sig_cloud_control._encryption import encrypt_password
-from sig_cloud_control.client import APIError, SigCloudClient, SigCloudError, StationError
+from sig_cloud_control.client import APIError, AuthenticationError, SigCloudClient, SigCloudError, StationError
 from sig_cloud_control.models import (
     ActiveCommandState,
     Config,
@@ -278,3 +278,19 @@ async def test_get_command_state_preconditions(client: SigCloudClient) -> None:
     client.station_id = None
     with pytest.raises(StationError):
         await client.get_command_state()
+
+
+@pytest.mark.asyncio
+async def test_login_rejected_credentials(config: Config, caplog: pytest.LogCaptureFixture) -> None:
+    client = SigCloudClient(config, cache_path=None)
+    # A wrong password is reported inside an HTTP 200
+    response = httpx.Response(200, json={"code": 11003, "msg": "authentication failed", "data": None})
+
+    with (
+        patch.object(httpx.AsyncClient, "post", new_callable=AsyncMock, return_value=response),
+        pytest.raises(AuthenticationError, match=r"^Login failed: authentication failed \(code 11003\)"),
+    ):
+        await client.login()
+
+    # Anything logged at this level reaches the CLI user's terminal as a traceback or duplicate message
+    assert not [r for r in caplog.records if r.levelname in {"WARNING", "ERROR"}]

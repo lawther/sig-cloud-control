@@ -14,6 +14,7 @@ from sig_cloud_control._encryption import encrypt_password
 from sig_cloud_control.models import (
     MAX_DURATION_MINS,
     ActiveCommandState,
+    APIErrorResponse,
     CommandState,
     CommandStateResponse,
     Config,
@@ -197,16 +198,22 @@ class SigCloudClient:
         )
 
         if response.status_code != HTTPStatus.OK:
-            logger.error("Login failed with status %s: %s", response.status_code, response.text)
             raise AuthenticationError(f"Login failed with status {response.status_code}: {response.text}")
+
+        try:
+            rejection = APIErrorResponse.model_validate(response.json())
+        except ValueError:
+            pass
+        else:
+            raise AuthenticationError(
+                f"Login failed: {rejection.msg} (code {rejection.code}). Check your username and password."
+            )
 
         try:
             login_response = LoginResponse.model_validate(response.json())
         except ValidationError as e:
-            logger.exception("Failed to parse login response: %s", response.text)
             raise APIError(f"Failed to parse login response. Raw payload: {response.text}. Error: {e}") from e
         except Exception as e:
-            logger.exception("Unexpected error parsing login response: %s", response.text)
             raise APIError(f"Unexpected error parsing login response: {e}. Raw payload: {response.text}") from e
 
         self.access_token = login_response.access_token

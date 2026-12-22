@@ -140,6 +140,14 @@ class LoginResponse(BaseModel):
         return v
 
 
+class APIErrorResponse(BaseModel):
+    """Envelope the API returns, with HTTP 200, when it rejects a request."""
+
+    code: int
+    msg: str
+    data: None
+
+
 class TokenCache(BaseModel):
     access_token: str
     expires_at: float  # Absolute timestamp
