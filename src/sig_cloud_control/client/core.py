@@ -14,6 +14,7 @@ from sig_cloud_control._encryption import encrypt_password
 from sig_cloud_control.models import (
     MAX_DURATION_MINS,
     ActiveCommandState,
+    APICode,
     APIErrorResponse,
     CommandState,
     CommandStateResponse,
@@ -23,6 +24,7 @@ from sig_cloud_control.models import (
     LoginResponse,
     OperationMode,
     SetModeRequest,
+    SetModeResponse,
     StationInfoResponse,
 )
 
@@ -276,6 +278,14 @@ class SigCloudClient:
             json=request_data.model_dump(mode="json", by_alias=True),
         )
         response.raise_for_status()
+
+        try:
+            result = SetModeResponse.model_validate(response.json())
+        except ValueError as e:
+            raise APIError(f"Unreadable response to the {mode.name} command: {response.text}") from e
+
+        if result.code != APICode.SUCCESS:
+            raise APIError(f"Sigen Cloud rejected the {mode.name} command: {result.msg} (code {result.code})")
         logger.info("Successfully updated mode to %s", mode.name)
 
     async def _start_mode(

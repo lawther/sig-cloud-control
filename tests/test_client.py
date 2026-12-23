@@ -86,10 +86,7 @@ async def test_start_mode_calls_cancel_first(client: SigCloudClient) -> None:
     client.client.headers["authorization"] = "bearer fake_token"
 
     # Mock the PUT response
-    mock_response = MagicMock(spec=httpx.Response)
-    mock_response.status_code = 200
-
-    with patch.object(httpx.AsyncClient, "put", new_callable=AsyncMock, return_value=mock_response) as mock_put:
+    with patch.object(httpx.AsyncClient, "put", new_callable=AsyncMock, return_value=_mode_response()) as mock_put:
         await client.charge_battery(60, power_kw=2.5)
 
         # Should have 2 PUT calls: one for cancel, one for charge
@@ -203,6 +200,48 @@ def test_client_urls_and_headers_use_region() -> None:
     assert client.client.headers["client-server"] == "eu"
     assert "app-eu" in client.client.headers["origin"]
     assert "app-eu" in client.client.headers["referer"]
+
+
+_MODE_ACCEPTED = '{"code": 0, "msg": "success"}'
+_MODE_REFUSED = '{"code": 1, "msg": "refused", "data": null}'
+
+
+def _mode_response(body: str = _MODE_ACCEPTED) -> httpx.Response:
+    return httpx.Response(200, text=body, request=httpx.Request("PUT", "https://example.test"))
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("response", "message"),
+    [
+        # The API refuses a command inside an HTTP 200, so the status alone proves nothing
+        (_mode_response(_MODE_REFUSED), r"rejected.*refused \(code 1\)"),
+        # Anything that is not a recognisable success must not be reported as one
+        (_mode_response("{}"), "Unreadable response"),
+        (_mode_response("not json"), "Unreadable response"),
+    ],
+)
+async def test_rejected_mode_command_raises(client: SigCloudClient, response: httpx.Response, message: str) -> None:
+    client.access_token = "fake_token"
+
+    with (
+        patch.object(httpx.AsyncClient, "put", new_callable=AsyncMock, return_value=response),
+        pytest.raises(APIError, match=message),
+    ):
+        await client.cancel_self_control()
+
+
+@pytest.mark.asyncio
+async def test_rejected_start_command_raises(client: SigCloudClient) -> None:
+    client.access_token = "fake_token"
+    # The preceding cancel is accepted and only the command itself is refused
+    responses = [_mode_response(), _mode_response(_MODE_REFUSED)]
+
+    with (
+        patch.object(httpx.AsyncClient, "put", new_callable=AsyncMock, side_effect=responses),
+        pytest.raises(APIError, match="rejected the CHARGE command"),
+    ):
+        await client.charge_battery(60)
 
 
 def _state_response(*, enable: bool, mode: str, end_time: datetime) -> httpx.Response:

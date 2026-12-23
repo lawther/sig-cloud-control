@@ -1,7 +1,7 @@
 import base64
 from dataclasses import dataclass
 from datetime import datetime
-from enum import StrEnum
+from enum import IntEnum, StrEnum
 from typing import Any, Final, Literal, NamedTuple, Self, override
 
 from pydantic import (
@@ -146,6 +146,19 @@ class APIErrorResponse(BaseModel):
     code: int
     msg: str
     data: None
+
+
+class APICode(IntEnum):
+    """Result codes in the API's response envelope."""
+
+    SUCCESS = 0
+
+
+class SetModeResponse(BaseModel):
+    """The API reports a refused mode command with HTTP 200 and a non-success code."""
+
+    code: int
+    msg: str
 
 
 class TokenCache(BaseModel):
