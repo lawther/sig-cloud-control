@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.1](https://github.com/lawther/sig-cloud-control/compare/v0.6.0...v0.6.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* raise APIError when the API rejects a mode command ([44df165](https://github.com/lawther/sig-cloud-control/commit/44df1653f8b9da4c392a75930644ff135b2ae868))
+
 ## [0.6.0](https://github.com/lawther/sig-cloud-control/compare/v0.5.3...v0.6.0) (2026-12-22)
 
 
