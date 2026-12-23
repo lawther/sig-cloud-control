@@ -10,7 +10,7 @@ from .models import (
     Region,
 )
 
-__version__ = "0.6.1"  # x-release-please-version
+__version__ = "0.6.2"  # x-release-please-version
 
 __all__ = [
     "APIError",

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.2](https://github.com/lawther/sig-cloud-control/compare/v0.6.1...v0.6.2) (2026-12-23)
+
+
+### Bug Fixes
+
+* stop implying the stored password is protected by encryption ([b1373da](https://github.com/lawther/sig-cloud-control/commit/b1373da1b6cc8616c3b587a36a2189910a78cf8e))
+
 ## [0.6.1](https://github.com/lawther/sig-cloud-control/compare/v0.6.0...v0.6.1) (2026-12-23)
 
 
