@@ -62,7 +62,7 @@ class Config(BaseSettings):
     """The user's plaintext password (will be encoded automatically)."""
 
     password_encoded: str | None = None
-    """The base64 encoded/encrypted password from the browser."""
+    """The password as Sigen Cloud expects it at login. It can be decoded, so it is as sensitive as the password."""
 
     station_id: int | None = Field(default=None, gt=0)
     """Optional station ID. Must be positive if provided."""

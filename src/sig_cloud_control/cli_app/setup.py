@@ -86,4 +86,4 @@ def perform_setup(config_path: Path) -> None:
 
     typer.secho("✔︎  ", fg=typer.colors.GREEN, bold=True, nl=False)
     typer.secho(f"Success! Configuration saved to {config_path}", fg=typer.colors.GREEN)
-    typer.echo("Note: Your password has been encrypted for storage.")
+    typer.echo("Note: The saved password can be decoded, so protect this file as you would the password itself.")

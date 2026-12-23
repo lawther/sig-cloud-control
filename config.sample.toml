@@ -1,6 +1,6 @@
 # Sigen Cloud Control Configuration
 #
-# Quickstart: run `sig-cloud-control setup` to create an encrypted config.
+# Quickstart: run `sig-cloud-control setup` to create a config file.\n# The encoded password logs in to your account, so protect this file as you would the password.
 #
 # Obtain your credentials from the Sigen Cloud dashboard.
 # username = Your Sigenergy username, e.g. "your_email@example.com"
